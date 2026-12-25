@@ -1,5 +1,6 @@
 """Checks out of time: fit on the early forecast dates, score the later ones."""
 
+import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score, roc_auc_score
 
@@ -30,6 +31,19 @@ def quality(frame, horizon):
                    "pr_auc": average_precision_score(revoked, frame[name]),
                    "forecast": frame[name].mean()} for name in SPECS}
     return pd.DataFrame(rows).T.assign(actual=revoked.mean())
+
+
+def interval(frame, horizon, score, draws=500, seed=0):
+    """90% interval of ROC AUC when whole banks are drawn again with replacement."""
+    frame = frame[frame[f"exit_{horizon}"] != "other"]
+    revoked, value = (frame[f"exit_{horizon}"] == "revoked").to_numpy(), frame[score].to_numpy()
+    rows = list(frame.groupby("bank").indices.values())
+    rng = np.random.default_rng(seed)
+    found = []
+    for _ in range(draws):
+        drawn = np.concatenate([rows[i] for i in rng.integers(len(rows), size=len(rows))])
+        found.append(roc_auc_score(revoked[drawn], value[drawn]))
+    return np.quantile(found, [0.05, 0.95])
 
 
 def calibration(frame, horizon, score, bins=10):
