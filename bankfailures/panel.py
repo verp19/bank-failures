@@ -53,9 +53,9 @@ def indicators(reports):
 def known(reports, months, lag=LAG, stale=STALE):
     """For every forecast date the latest report of each bank that had been published by then.
 
-    A report as of the first day of a month is on the site three to four weeks later, so it is used from
-    the first day of the next month. `late` marks a bank whose report due by the forecast date is missing:
-    it is kept for the description of the data and is not a feature of the models.
+    A report as of the first day of a month is taken as public from the first day of the next month: the
+    site shows it before the month is over. `late` marks a bank whose report due by the forecast date is
+    missing. It is kept for the description of the data and is not a feature of the models.
     """
     values = indicators(reports).rename(columns={"date": "report"})
     values["published"] = values["report"] + pd.DateOffset(months=lag)
@@ -66,13 +66,13 @@ def known(reports, months, lag=LAG, stale=STALE):
     return frame.dropna(subset=["report"]).drop(columns="published")
 
 
-def build(banks, reports):
+def build(banks, reports, lag=LAG):
     """Bank-months with outcomes, features and the age of the bank in years.
 
     Rows without a full set of features are dropped: a bank younger than a year, a gap in the reports.
     """
     months = pd.date_range(FIRST, LAST, freq="MS")
-    frame = outcomes(banks, months).merge(known(reports, months), on=["bank", "date"])
+    frame = outcomes(banks, months).merge(known(reports, months, lag), on=["bank", "date"])
     frame["age"] = (frame["date"] - frame["bank"].map(banks.set_index("bank")["registered"])).dt.days / 365.25
     frame = frame.replace([np.inf, -np.inf], np.nan).dropna(subset=FEATURES)
     return frame.sort_values(["date", "bank"]).reset_index(drop=True)

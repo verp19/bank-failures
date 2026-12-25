@@ -1,7 +1,8 @@
 """The register of credit institutions, how each licence ended and monthly balance sheets, all from cbr.ru.
 
-- The web service CreditOrgInfo.asmx gives the register, the status of every institution and form 101
-  (the monthly balance sheet) as a time series of one account for all banks in one request.
+- The web service CreditOrgInfo.asmx gives the register, the status of every institution, form 101 (the
+  monthly balance sheet) as a time series of one account for all banks in one request, and form 135 (the
+  prudential ratios) for one bank and one date.
 - The section of the site on liquidation gives, for a bank that is closed, the order that ended its licence.
 
 Nothing is stored in this repository. Download it into data/ with
@@ -214,7 +215,7 @@ def download():
 
 def load():
     """The tables made by exits(), balances() and ratios()."""
-    if not (DATA / "banks.csv").exists():
+    if not (DATA / "ratios.csv").exists():
         raise FileNotFoundError(f"{DATA} is empty, run: python -m bankfailures.data")
     banks = pd.read_csv(DATA / "banks.csv", parse_dates=["registered", "exit_date"])
     reports = pd.read_csv(DATA / "reports.csv", parse_dates=["date"])
